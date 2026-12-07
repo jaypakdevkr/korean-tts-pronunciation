@@ -141,16 +141,58 @@ def _unit_word(num: str, unit: str, following: str, preceding: str, mode: str, n
     return f"{word}{sep}{spoken_unit}"
 
 
+# ---------- 쉼(휴지) ----------
+# 문장 첫머리의 담화 표지·접속어 뒤 쉼표 → 조금 긴 쉼 (references/05-prosody.md)
+DISCOURSE_MARKERS = ("단", "다만", "그런데", "하지만", "그러나", "그래서", "그러니까", "즉", "곧", "예를 들어", "예컨대", "이를테면",
+                     "첫째", "둘째", "셋째", "결국", "사실", "반면", "게다가", "물론", "그럼", "자", "또")
+RE_DISCOURSE = re.compile(r"(^|[.?!]\s+)(" + "|".join(sorted(map(re.escape, DISCOURSE_MARKERS), key=len, reverse=True)) + r"),\s*")
+RE_PAUSE_MARK = re.compile(r"\[쉼(?:\s*([\d.]+))?\]")  # 대본에 직접: [쉼] 또는 [쉼 0.8]
+
+
+def _break(sec: float, style: str) -> str:
+    if style == "ssml":  # ElevenLabs multilingual v2·flash, Google·Azure SSML
+        return f'<break time="{sec:g}s" />'
+    if style == "v3":  # ElevenLabs v3 오디오 태그
+        return " [long pause] " if sec >= 0.8 else " [pause] "
+    return ", "  # none: 쉼표로만
+
+
 def say(text: str, mode: str = "standard", aliases: dict[str, str] | None = None, log: list | None = None,
-        native_max: int = 99) -> str:
+        native_max: int = 99, breaks: str = "none", marker_pause: float = 0.5, default_pause: float = 0.6) -> str:
     """대본 문장 → TTS 입력 문장.
     mode: 'standard'(소수점 '점') | 'colloquial'(소수점 '쩜')
     native_max: 고유어로 읽는 최대 수 (기본 99). 통계·뉴스체는 49 등으로 낮추면 '구십구 명'처럼 읽는다.
-                살·시·시간·달은 항상 99까지 고유어."""
+                살·시·시간·달은 항상 99까지 고유어.
+    breaks: 'none'(쉼표만) | 'ssml'(<break time="0.5s" />) | 'v3'([pause] 태그)
+            - 대본의 [쉼], [쉼 0.8] 표시를 쉼으로 바꾸고
+            - 문장 첫머리 '단, / 다만, / 그런데, …' 뒤에 marker_pause 초 쉼을 넣는다."""
 
     def rec(kind, before, after):
         if log is not None and before != after:
             log.append(f"{kind}: {before} -> {after}")
+
+    # 쉼 표시는 숫자 변환 전에 자리표시자로 빼 둔다 (0.8 같은 숫자가 바뀌지 않도록)
+    held: list[str] = []
+
+    def hold(s: str) -> str:
+        held.append(s)
+        return chr(0xE000 + len(held) - 1)
+
+    if breaks != "none":
+        def pause_mark(m):
+            out = hold(_break(float(m.group(1)) if m.group(1) else default_pause, breaks))
+            rec("쉼", m.group(0), held[-1])
+            return out
+
+        text = RE_PAUSE_MARK.sub(pause_mark, text)
+
+        def marker(m):
+            rec("쉼", f"{m.group(2)},", f"{m.group(2)}, {_break(marker_pause, breaks)}")
+            return f"{m.group(1)}{m.group(2)},{hold(_break(marker_pause, breaks))} "
+
+        text = RE_DISCOURSE.sub(marker, text)
+    else:
+        text = re.sub(r"\s*" + RE_PAUSE_MARK.pattern + r"\s*", ", ", text)
 
     def sub(regex, fn, kind):
         nonlocal text
@@ -191,6 +233,8 @@ def say(text: str, mode: str = "standard", aliases: dict[str, str] | None = None
         if k in text:
             rec("발음사전", k, v)
             text = text.replace(k, v)
+    for k, s in enumerate(held):  # 쉼 자리표시자 되돌리기
+        text = text.replace(chr(0xE000 + k), s)
     text = re.sub(r"[ \t]{2,}", " ", text)
     return text
 
@@ -203,6 +247,9 @@ def main(argv=None):
     ap.add_argument("--dict", help="바꿔 읽기 사전 JSON ({\"소수점\": \"소수쩜\"})")
     ap.add_argument("--log", help="변경 로그를 저장할 파일")
     ap.add_argument("--native-max", type=int, default=99, help="고유어로 읽는 최대 수 (기본 99, 통계체는 49 권장)")
+    ap.add_argument("--breaks", choices=["none", "ssml", "v3"], default="none",
+                    help="쉼 표시 방식: none(쉼표) / ssml(<break time=…/>) / v3(ElevenLabs v3 [pause])")
+    ap.add_argument("--marker-pause", type=float, default=0.5, help="'단, 다만, 그런데,' 뒤 쉼 길이(초)")
     a = ap.parse_args(argv)
     aliases = json.loads(Path(a.dict).read_text(encoding="utf-8")) if a.dict else {}
     if a.text:
@@ -214,7 +261,7 @@ def main(argv=None):
     log: list[str] = []
     for i, line in enumerate(lines, 1):
         before = len(log)
-        print(say(line, a.mode, aliases, log, a.native_max))
+        print(say(line, a.mode, aliases, log, a.native_max, a.breaks, a.marker_pause))
         for k in range(before, len(log)):
             log[k] = f"{i:03d} {log[k]}"
     if a.log:

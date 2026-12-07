@@ -16,6 +16,16 @@
 - 「Unlimited Vocabulary Grapheme to Phoneme Conversion for Korean TTS」 (1998) — https://arxiv.org/abs/cmp-lg/9806008
 - 문장 기호 전처리 연구 (한국정보과학회지 2015) — https://koreascience.kr/article/JAKO201507964682795.pdf
 
+## 운율·쉼(휴지)
+- 「발음속도에 따른 한국어의 휴지기 규칙 및 평균음절길이 조절규칙」 (1995, 아나운서 낭독 분석) — https://koreascience.kr/article/JAKO199520828542266.page?lang=ko
+- 음성합성용 4단계 끊어 읽기 연구 (1998) — https://koreascience.or.kr/article/JAKO199811920208171.pdf
+- 「한국어 낭독체 발화의 경계 인식에 있어서 묵음 휴지의 역할」 (2006) — https://koreascience.kr/article/CFKO200627465780058.page?lang=ko
+- 낭독·자유 발화의 휴지 비교 (2022) — https://koreascience.or.kr/article/JAKO202219559516582.page?lang=ko
+- Sun-Ah Jun, K-ToBI (Korean ToBI) Labelling Conventions — https://linguistics.ucla.edu/people/jun/ktobi/k-tobi.html
+- 국립국어원 문장 부호 해설 (2015) — https://www.korean.go.kr/front/etcData/etcDataView.do?mn_id=46&etc_seq=431
+- 국립국어연구원 새국어소식, 접속어 뒤 쉼표 — https://www.korean.go.kr/nkview/nknews/200008/25_3.htm
+- ElevenLabs: 쉼 넣기 — https://elevenlabs.io/docs/help-center/product/core-capabilities/text-to-speech/how-can-i-add-pauses
+
 ## 도구
 - g2pK (한국어 철자→발음 변환) — https://github.com/Kyubyong/g2pK
 - SMART-G2P — https://github.com/SMART-TTS/SMART-G2P

@@ -14,7 +14,7 @@ TTS 엔진은 글자를 그대로 읽어서 `6개`를 "육 개", `6월`을 "육�
 2. **숫자를 푼다.** `scripts/ko_say.py` 로 자동 변환하거나 아래 핵심 규칙대로 직접 쓴다. → `references/02-numbers.md`
 3. **기호·약어·외래어를 푼다.** (×→곱하기, π→파이, AI→에이아이) → `references/04-symbols-abbreviations.md`
 4. **C등급 단어를 점검한다.** 철자로 예측 안 되는 된소리·ㄴ 첨가·유음화 예외. 의심되면 표준국어대사전 [발음]을 확인. → `references/03-tensification-insertion.md`, `references/01-standard-pronunciation.md`
-5. **쉼과 길이를 다듬는다.** 한 문장 한 호흡, 쉼표 1~2개. → `references/05-prosody.md`
+5. **쉼을 다듬는다.** 한 문장 한 호흡, 쉼표 1~2개. '단, / 다만, / 그런데,' 같은 문장 첫머리 담화 표지 뒤와 질문 뒤에는 쉼표보다 긴 쉼(0.4~0.6초, 1초)을 `[쉼]` 표시나 엔진의 break 태그로 넣는다. 쉼 길이는 공식 표준이 없으므로 실무 출발값을 쓰고 들어보며 조정. → `references/05-prosody.md`
 6. **변경 로그를 검수한다.** `ko_say.py --log` 결과의 `before -> after` 를 한 줄씩 소리 내어 읽듯 확인.
 7. **첫 오디오는 사람이 듣는다.** 틀린 단어만 발음 사전(`pronunciation.json`)에 "표기 → 소리 나는 대로"로 등록하고, 문장만 다시 생성. → 엔진별 옵션은 `references/06-engine-notes.md`
 
@@ -59,6 +59,8 @@ TTS 엔진은 글자를 그대로 읽어서 `6개`를 "육 개", `6월`을 "육�
 python3 scripts/ko_say.py "스티커 6종을 다 모으려면 평균 14.7개"
 # → 스티커 여섯 종을 다 모으려면 평균 십사 점 칠 개
 python3 scripts/ko_say.py --mode colloquial --dict examples/pronunciation.json -f script.txt --log changes.log
+python3 scripts/ko_say.py --breaks ssml "단, 이 병은 100명 중 1명"
+# → 단,<break time="0.5s" /> 이 병은 백 명 중 한 명   (대본에 [쉼 1.0] 으로 직접 지정도 가능)
 python3 -m unittest discover -s scripts   # 테스트
 ```
 - 표준 라이브러리만 사용. 라이브러리로: `from ko_say import say; say(text, mode="colloquial", aliases={...}, log=[])`

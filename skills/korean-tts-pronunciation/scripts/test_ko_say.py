@@ -63,6 +63,16 @@ class T(unittest.TestCase):
         self.assertEqual(say("55살", native_max=49), "쉰다섯 살")  # 나이는 항상 고유어
         self.assertEqual(say("99명"), "아흔아홉 명")
 
+    def test_breaks(self):
+        self.assertEqual(say("단, 이 병은 100명 중 1명", breaks="ssml"), '단,<break time="0.5s" /> 이 병은 백 명 중 한 명')
+        self.assertEqual(say("그런데 1명이", breaks="ssml"), "그런데 한 명이")  # 쉼표 없으면 그대로
+        self.assertEqual(say("결과는 [쉼 0.8] 50%", breaks="ssml"), '결과는 <break time="0.8s" /> 오십 퍼센트')
+        self.assertEqual(say("결과는 [쉼] 50%", breaks="ssml"), '결과는 <break time="0.6s" /> 오십 퍼센트')
+        self.assertEqual(say("맞아요. 다만, 6개는", breaks="ssml"), '맞아요. 다만,<break time="0.5s" /> 여섯 개는')
+        self.assertEqual(say("단, 3개", breaks="v3"), "단, [pause] 세 개")
+        self.assertEqual(say("결과는 [쉼] 50%"), "결과는, 오십 퍼센트")
+        self.assertEqual(say("단, 3개"), "단, 세 개")  # 기본은 쉼표만
+
     def test_aliases_and_log(self):
         log = []
         out = say("소수점 아래 6개", aliases={"소수점": "소수쩜"}, log=log)
