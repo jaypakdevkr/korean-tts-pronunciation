@@ -57,6 +57,12 @@ class T(unittest.TestCase):
             with self.subTest(src=src):
                 self.assertEqual(say(src, mode="colloquial"), want)
 
+    def test_native_max(self):
+        self.assertEqual(say("99명", native_max=49), "구십구 명")
+        self.assertEqual(say("12명", native_max=49), "열두 명")
+        self.assertEqual(say("55살", native_max=49), "쉰다섯 살")  # 나이는 항상 고유어
+        self.assertEqual(say("99명"), "아흔아홉 명")
+
     def test_aliases_and_log(self):
         log = []
         out = say("소수점 아래 6개", aliases={"소수점": "소수쩜"}, log=log)

@@ -120,14 +120,19 @@ SPACE_BEFORE = {"킬로미터", "센티미터", "밀리미터", "미터", "킬�
                 "기가바이트", "메가바이트", "테라바이트", "킬로와트시", "달러", "엔", "유로", "위안"}
 
 
-def _unit_word(num: str, unit: str, following: str, preceding: str, mode: str) -> str:
+# native_max 와 상관없이 1~99를 항상 고유어로 읽는 단위 (나이·시각·기간)
+ALWAYS_NATIVE = {"살", "시", "시간", "달"}
+
+
+def _unit_word(num: str, unit: str, following: str, preceding: str, mode: str, native_max: int = 99) -> str:
     if "." in num:
         word = decimal(num, mode)
     else:
         n = int(num.replace(",", ""))
+        limit = 99 if unit in ALWAYS_NATIVE else native_max
         if unit == "번" and (following.lstrip().startswith(BEON_NUMBER_NOUNS) or BEON_NUMBER_BEFORE.search(preceding)):
             word = sino(n)  # 번호
-        elif unit in NATIVE_UNITS and unit not in SINO_UNITS and 1 <= n <= 99:
+        elif unit in NATIVE_UNITS and unit not in SINO_UNITS and 1 <= n <= limit:
             word = native(n)
         else:
             word = sino(n)
@@ -136,9 +141,12 @@ def _unit_word(num: str, unit: str, following: str, preceding: str, mode: str) -
     return f"{word}{sep}{spoken_unit}"
 
 
-def say(text: str, mode: str = "standard", aliases: dict[str, str] | None = None, log: list | None = None) -> str:
-    """대본 문장 → TTS 입력 문장. mode: 'standard'(소수점 '점') | 'colloquial'(소수점 '쩜')"""
-    src = text
+def say(text: str, mode: str = "standard", aliases: dict[str, str] | None = None, log: list | None = None,
+        native_max: int = 99) -> str:
+    """대본 문장 → TTS 입력 문장.
+    mode: 'standard'(소수점 '점') | 'colloquial'(소수점 '쩜')
+    native_max: 고유어로 읽는 최대 수 (기본 99). 통계·뉴스체는 49 등으로 낮추면 '구십구 명'처럼 읽는다.
+                살·시·시간·달은 항상 99까지 고유어."""
 
     def rec(kind, before, after):
         if log is not None and before != after:
@@ -164,17 +172,14 @@ def say(text: str, mode: str = "standard", aliases: dict[str, str] | None = None
         a, b, unit = int(m.group(1)), int(m.group(2)), m.group(3)
         if unit in NATIVE_UNITS and unit not in SINO_UNITS and (a, b) in APPROX:
             return f"{APPROX[(a, b)]} {unit}"
-        return f"{_unit_word(str(a), unit, '', '', mode)}에서 {_unit_word(str(b), unit, '', '', mode)}"
+        return f"{_unit_word(str(a), unit, '', '', mode, native_max)}에서 {_unit_word(str(b), unit, '', '', mode, native_max)}"
 
     sub(RE_RANGE, range_fn, "범위")
 
-    def unit_fn(m):
-        return _unit_word(m.group(1), m.group(3), text[m.end():m.end() + 6], text[max(0, m.start() - 6):m.start()], mode)
-
-    # unit_fn 이 주변 문맥을 보도록 한 번에 하나씩 치환
+    # 주변 문맥(앞뒤 몇 글자)을 보도록 한 번에 하나씩 치환
     out, pos = [], 0
     for m in RE_UNIT.finditer(text):
-        w = _unit_word(m.group(1), m.group(3), text[m.end():m.end() + 6], text[max(0, m.start() - 8):m.start()], mode)
+        w = _unit_word(m.group(1), m.group(3), text[m.end():m.end() + 6], text[max(0, m.start() - 8):m.start()], mode, native_max)
         rec("단위", m.group(0), w)
         out.append(text[pos:m.start()] + w)
         pos = m.end()
@@ -197,6 +202,7 @@ def main(argv=None):
     ap.add_argument("--mode", choices=["standard", "colloquial"], default="standard")
     ap.add_argument("--dict", help="바꿔 읽기 사전 JSON ({\"소수점\": \"소수쩜\"})")
     ap.add_argument("--log", help="변경 로그를 저장할 파일")
+    ap.add_argument("--native-max", type=int, default=99, help="고유어로 읽는 최대 수 (기본 99, 통계체는 49 권장)")
     a = ap.parse_args(argv)
     aliases = json.loads(Path(a.dict).read_text(encoding="utf-8")) if a.dict else {}
     if a.text:
@@ -208,10 +214,9 @@ def main(argv=None):
     log: list[str] = []
     for i, line in enumerate(lines, 1):
         before = len(log)
-        print(say(line, a.mode, aliases, log))
-        if a.log:
-            for entry in log[before:]:
-                log[log.index(entry)] = f"{i:03d} {entry}"
+        print(say(line, a.mode, aliases, log, a.native_max))
+        for k in range(before, len(log)):
+            log[k] = f"{i:03d} {log[k]}"
     if a.log:
         Path(a.log).write_text("\n".join(log) + "\n", encoding="utf-8")
 
