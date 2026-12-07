@@ -1,0 +1,8 @@
+{
+  "name": "korean-tts-pronunciation",
+  "version": "0.1.0",
+  "description": "한국어 TTS 대본 발음 규칙 스킬 — 표준 발음법 30항, 숫자·기호·약어 읽기, 된소리·ㄴ 첨가 점검",
+  "author": { "name": "jaypakdevkr" },
+  "license": "MIT",
+  "keywords": ["korean", "tts", "pronunciation", "text-to-speech", "voiceover", "agent-skills"]
+}
